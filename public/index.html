@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Video Studio · 短视频剪辑、文件与 AI 文案工作台</title>
+  <style>
+    :root {
+      --bg: #f6f5f1;
+      --panel: #ffffff;
+      --card: #faf9f6;
+      --border: #e5e2da;
+      --border-strong: #d4d0c5;
+      --text: #18181b;
+      --muted: #6f6b63;
+      --accent: #18181b;
+      --warm: #b45309;
+      --ok: #15803d;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--text); min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 13px 24px; border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15.5px; letter-spacing: -0.01em; }
+    .brand .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text); }
+    .badge { font-size: 11.5px; padding: 3px 9px; border-radius: 6px; background: #efede8; color: #524f49; border: 1px solid var(--border); font-weight: 500; }
+    .badge.running { background: #fef3c7; color: #92400e; border-color: #fcd34d; animation: pulse 1.4s infinite; }
+    .badge.done { background: #ecfdf5; color: #166534; border-color: #bbf7d0; }
+    .badge.todo { background: #f3f2ee; color: #6f6b63; border-color: var(--border); }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+
+    .layout {
+      display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 22px;
+      max-width: 1380px; margin: 0 auto; padding: 22px;
+    }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+
+    .subtabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .subtab {
+      background: transparent; border: 1px solid transparent; color: var(--muted); padding: 7px 14px;
+      border-radius: 8px; cursor: pointer; font-size: 13.5px; font-weight: 600; transition: .15s;
+    }
+    .subtab:hover { color: var(--text); background: #eeece6; }
+    .subtab.active { background: var(--text); color: #fff; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
+    }
+    .card h3 { margin: 0 0 14px; font-size: 14.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; letter-spacing: -0.01em; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+    input[type="text"], select, textarea {
+      width: 100%; background: var(--card); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 9px 11px; font-size: 13.5px; font-family: inherit; outline: none; transition: .15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--text); background: #fff; }
+    textarea { resize: vertical; line-height: 1.6; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 1px solid var(--border-strong); background: #fff; color: var(--text);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; transition: .15s;
+      text-decoration: none;
+    }
+    .btn:hover { background: #f3f2ee; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn.primary { background: var(--text); border-color: var(--text); color: #fff; }
+    .btn.primary:hover { background: #2e2e33; }
+    .btn.warm { background: #c2410c; border-color: #c2410c; color: #fff; }
+    .btn.warm:hover { background: #9a3412; }
+    .btn.ok { background: #ecfdf5; border-color: #bbf7d0; color: #166534; }
+    .btn.ok:hover { background: #dcfce7; }
+    .btn.danger { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    .btn.danger:hover { background: #fee2e2; }
+    .btn.sm { padding: 5px 10px; font-size: 12px; }
+
+    .slot-box {
+      background: var(--card); border: 1px dashed var(--border-strong); border-radius: 10px;
+      padding: 13px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .slot-box.has-file { border-style: solid; border-color: #bbf7d0; background: #fbfdfb; }
+    .slot-title { font-size: 13px; font-weight: 600; }
+    .slot-meta { font-size: 11.5px; color: var(--muted); }
+    .slot-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .actions-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    .log-box {
+      background: #1c1b18; border: 1px solid #2e2c27; border-radius: 8px;
+      padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+      color: #e7e5e0; max-height: 210px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+    }
+
+    .file-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; margin-bottom: 8px;
+    }
+    .file-info { min-width: 0; flex: 1; }
+    .file-name { font-size: 13px; font-weight: 600; word-break: break-all; }
+    .file-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .brief-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 13px 15px; margin-bottom: 10px;
+    }
+    .brief-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .brief-summary { font-size: 13px; color: #3f3d38; line-height: 1.6; white-space: pre-wrap; margin-bottom: 6px; }
+
+    .phone-wrap {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 15px; position: sticky; top: 70px;
+      box-shadow: 0 2px 8px rgba(24, 24, 27, 0.04);
+    }
+    .phone-screen {
+      width: 100%; aspect-ratio: 9 / 16; background: #141416; border-radius: 12px;
+      overflow: hidden; border: 1px solid #27272a; display: flex; align-items: center; justify-content: center;
+    }
+    .phone-screen video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    .archive-list { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow: auto; margin-top: 10px; }
+    .archive-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 12px;
+    }
+    .archive-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: #18181b; color: #fff;
+      padding: 9px 18px; border-radius: 8px; font-size: 13px; z-index: 99;
+      opacity: 0; pointer-events: none; transition: .2s;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    }
+    .toast.show { opacity: 1; }
+    .ref-row { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+    .ref-row img { width: 92px; border-radius: 8px; border: 1px solid var(--border); }
+    audio { height: 28px; max-width: 210px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <span>Video Studio</span>
+      <span class="badge" id="job-badge">空闲就绪</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <select id="project-select" style="width:auto;min-width:210px;padding:6px 10px;font-size:13px;"></select>
+      <button class="btn primary sm" id="btn-new-style">+ 新建项目</button>
+      <a class="btn sm" id="btn-source-link" href="#" target="_blank" style="display:none;">演示源站 ↗</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div class="subtabs">
+        <button class="subtab active" data-tab="editor">🎬 视频合成器</button>
+        <button class="subtab" data-tab="files">📁 文件管理（上传 & 输出）</button>
+        <button class="subtab" data-tab="briefs">💬 创作需求单</button>
+        <button class="subtab" data-tab="copy">📝 社媒文案库</button>
+        <button class="subtab" data-tab="prompts">✨ AI 视频提示词</button>
+      </div>
+
+      <!-- TAB 1: Editor -->
+      <section id="tab-editor">
+        <div class="card">
+          <h3>
+            <span>当前项目参数 · 配音与背景音乐</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn danger sm" id="btn-del-style">🗑 删除项目</button>
+              <button class="btn primary sm" id="btn-save-style">💾 保存配置</button>
+            </div>
+          </h3>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div>
+              <label>项目名称</label>
+              <input type="text" id="in-name" />
+            </div>
+            <div>
+              <label>3D 录屏目标地址</label>
+              <input type="text" id="in-url" />
+            </div>
+          </div>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <div>
+              <label>配音音色（Edge-TTS）</label>
+              <select id="in-voice">
+                <option value="zh-CN-YunxiNeural">云希（质感男声）</option>
+                <option value="zh-CN-YunyangNeural">云扬（稳重男声）</option>
+                <option value="zh-CN-XiaoxiaoNeural">晓晓（亲切女声）</option>
+                <option value="">无口播（纯视觉 ASMR）</option>
+              </select>
+            </div>
+            <div>
+              <label>语速微调</label>
+              <select id="in-rate">
+                <option value="-5%">-5%（舒缓）</option>
+                <option value="+0%">+0%（标准）</option>
+                <option value="+3%">+3%（自然微快）</option>
+                <option value="+4%">+4%（短视频推荐）</option>
+                <option value="+6%">+6%（紧凑节奏）</option>
+              </select>
+            </div>
+            <div>
+              <label>背景音乐（BGM）</label>
+              <div style="display:flex;gap:6px;">
+                <select id="in-bgm" style="flex:1;"></select>
+                <label class="btn sm" style="margin:0;cursor:pointer;" title="上传自定义 MP3">
+                  +MP3<input type="file" id="up-bgm" accept="audio/*" hidden />
+                </label>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label>中文口播文案（留空则无配音无字幕）</label>
+            <textarea id="in-narration" rows="4" placeholder="输入中文口播文案，生成时自动配音并切分单行字幕..."></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>
+            <span>Google Flow 片段素材（9:16 MP4）</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:400;">上传后点「极速重新合成」10 秒出片</span>
+          </h3>
+          <div class="grid-3" id="clip-slots"></div>
+        </div>
+
+        <div class="card">
+          <h3>
+            <span>一键生成 1080×1920 · 60fps 竖屏成片</span>
+            <button class="btn danger sm" id="btn-cancel" style="display:none;">停止渲染</button>
+          </h3>
+          <div class="actions-row" style="margin-top:0;">
+            <button class="btn warm" id="btn-render-fast">⚡ 极速重新合成（~10秒，复用 3D 录屏）</button>
+            <button class="btn primary" id="btn-render-full">🎬 全流程 60fps 重新渲染（含 3D 录屏）</button>
+          </div>
+          <div style="margin-top:12px;">
+            <label>实时渲染日志</label>
+            <div class="log-box" id="log-box">等待任务启动...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Unified File Manager -->
+      <section id="tab-files" style="display:none;">
+        <div class="card">
+          <h3>
+            <span>📤 我的上传：背景音乐库（BGM）</span>
+            <label class="btn primary sm" style="margin:0;cursor:pointer;">
+              ⬆ 上传音频 (MP3/WAV/OGG)<input type="file" id="up-bgm-fm" accept="audio/*" hidden />
+            </label>
+          </h3>
+          <div id="fm-bgms"></div>
+        </div>
+
+        <div class="card">
+          <h3><span>📤 我的上传：Google Flow 视频片段（按风格）</span></h3>
+          <div id="fm-clips"></div>
+        </div>
+
+        <div class="card">
+          <h3><span>🎬 系统输出：最新 60fps 成片</span></h3>
+          <div id="fm-outputs"></div>
+        </div>
+
+        <div class="card">
+          <h3><span>📦 系统输出：历史归档成片</span></h3>
+          <div id="fm-archives"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Creation Briefs / Conversation Manager -->
+      <section id="tab-briefs" style="display:none;">
+        <div class="card">
+          <h3><span>➕ 新建创作需求单（用于和 Agent 对话协作）</span></h3>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <div>
+              <label>需求标题</label>
+              <input type="text" id="bf-title" placeholder="例如：风格 5 · 民宿老板省心管房" />
+            </div>
+            <div>
+              <label>关联项目（可选）</label>
+              <select id="bf-style"></select>
+            </div>
+            <div>
+              <label>当前状态</label>
+              <select id="bf-status">
+                <option value="todo">待创作</option>
+                <option value="doing">制作中</option>
+                <option value="done">已出片</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label>需求说明 / 对话摘要（目标人群、想突出的 3D 交互、节奏要求等）</label>
+            <textarea id="bf-summary" rows="3" placeholder="写下你的想法，点「复制给 Agent」即可直接粘贴到聊天框让我帮你写好文案和脚本并写入本工作台..."></textarea>
+          </div>
+          <div class="actions-row" style="margin-top:8px;gap:6px;">
+            <button class="btn primary sm" id="btn-add-brief">➕ 保存需求单</button>
+            <select id="ai-provider" style="width:128px;padding:5px 8px;font-size:12.5px;"></select>
+            <input type="text" id="ai-baseurl" placeholder="Base URL" style="display:none;width:155px;padding:5px 8px;font-size:12.5px;" />
+            <select id="ai-model" style="width:155px;padding:5px 8px;font-size:12.5px;"></select>
+            <input type="text" id="ai-model-custom" placeholder="模型ID" style="display:none;width:130px;padding:5px 8px;font-size:12.5px;" />
+            <input type="password" id="ai-key" placeholder="API Key (仅存本地)" style="width:155px;padding:5px 8px;font-size:12.5px;" />
+            <button class="btn warm sm" id="btn-online-ai">✨ 在线 AI</button>
+          </div>
+          <div id="ai-stream-wrap" style="display:none;margin-top:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
+              <span id="ai-stream-status" style="font-size:12px;font-weight:600;color:var(--warm);">⏳ 正在连接大模型...</span>
+              <button class="btn ok sm" id="btn-goto-editor" style="display:none;">🎬 前往视频合成器 →</button>
+            </div>
+            <div class="log-box" id="ai-stream-out" style="max-height:180px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><span>💬 历史创作需求与对话记录</span></h3>
+          <div id="brief-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Xiaohongshu Copy -->
+      <section id="tab-copy" style="display:none;">
+        <div class="card">
+          <h3>
+            <span>小红书 / 抖音 / 视频号 发布文案库</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn ok sm" id="btn-copy-xhs">📋 一键复制全文</button>
+              <button class="btn primary sm" id="btn-save-xhs">💾 保存修改</button>
+            </div>
+          </h3>
+          <textarea id="in-xhs" rows="22"></textarea>
+        </div>
+      </section>
+
+      <!-- TAB 5: Flow Prompts -->
+      <section id="tab-prompts" style="display:none;">
+        <div class="card">
+          <h3>
+            <span>Google Flow 9:16 提示词与尾帧参考图</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn ok sm" id="btn-copy-prompts">📋 一键复制提示词</button>
+              <button class="btn primary sm" id="btn-save-prompts">💾 保存修改</button>
+            </div>
+          </h3>
+          <div class="ref-row">
+            <img src="/media/bgy_3d_ref.jpg" alt="3D 户型参考图" />
+            <div>
+              <div style="font-weight:600;font-size:13.5px;margin-bottom:4px;">尾帧参考图：bgy_3d_ref.jpg</div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">在 Google Flow 中选择「Frames to Video」，上传此图作为 End Frame（尾帧）即可无缝衔接 3D 录屏。</div>
+              <a class="btn sm" href="/media/bgy_3d_ref.jpg?download=1">⬇ 下载参考图</a>
+              <a class="btn sm" href="https://labs.google/fx/tools/flow" target="_blank">打开 Google Flow ↗</a>
+            </div>
+          </div>
+          <textarea id="in-prompts" rows="18"></textarea>
+        </div>
+      </section>
+    </main>
+
+    <aside>
+      <div class="phone-wrap">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <strong style="font-size:14px;" id="preview-title">成片预览</strong>
+          <span style="font-size:12px;color:var(--muted);" id="preview-meta"></span>
+        </div>
+        <div class="phone-screen" id="phone-screen">
+          <div id="video-placeholder" style="text-align:center;padding:20px;color:#d4d4d8;">
+            <div style="font-size:13px;margin-bottom:10px;" id="video-ph-text">点击加载成片预览</div>
+            <button class="btn primary sm" id="btn-load-video" style="background:#fff;color:#18181b;border-color:#fff;">▶ 加载并播放</button>
+          </div>
+          <video id="preview-video" controls playsinline preload="none" style="display:none;"></video>
+        </div>
+        <div class="actions-row" style="justify-content:space-between;">
+          <a class="btn ok sm" id="btn-download" href="#" download>⬇ 下载成片</a>
+          <button class="btn sm" id="btn-archive">📦 一键存档</button>
+          <button class="btn sm" id="btn-refresh-video">🔄 刷新预览</button>
+        </div>
+
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+          <div style="font-size:13px;font-weight:600;">📦 历史存档库</div>
+          <div class="archive-list" id="archive-list"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let STATE = null;
+    let CURRENT_STYLE = "style1";
+    let DIRTY_EDITOR = false;
+
+    const SLOT_META = [
+      { key: "01_hook.mp4", title: "01_hook.mp4 · 片头钩子", desc: "4.5s 开场画面（纯视觉可留空）" },
+      { key: "02_transition.mp4", title: "02_transition.mp4 · 3D 转场", desc: "5.5s 图纸升维 3D 转场" },
+      { key: "04_outro.mp4", title: "04_outro.mp4 · 精装片尾", desc: "6.0s 结尾收束画面" },
+    ];
+
+    const STATUS_LABEL = { todo: "待创作", doing: "文案已生成", done: "已出片" };
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function fmtSize(b) {
+      if (!b) return "0 B";
+      return b > 1024 * 1024 ? (b / 1024 / 1024).toFixed(1) + " MB" : Math.round(b / 1024) + " KB";
+    }
+
+    function fmtTime(ms) {
+      if (!ms) return "";
+      const d = new Date(ms);
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    async function fetchState(updateInputs = false) {
+      const res = await fetch("/api/state");
+      STATE = await res.json();
+      const ids = Object.keys(STATE.styles || {});
+      if (!STATE.styles[CURRENT_STYLE] && ids.length) CURRENT_STYLE = ids[0];
+      renderAll(updateInputs);
+    }
+
+    function renderAll(updateInputs) {
+      if (!STATE) return;
+      const styleIds = Object.keys(STATE.styles || {});
+
+      // Header source link (driven by config URL, no hardcoded host)
+      const srcLink = document.getElementById("btn-source-link");
+      if (STATE.url) {
+        srcLink.href = STATE.url;
+        srcLink.style.display = "inline-flex";
+      } else {
+        srcLink.style.display = "none";
+      }
+
+      // Header project selector (+ Add new project)
+      const projSel = document.getElementById("project-select");
+      projSel.innerHTML = styleIds.map((id) => {
+        const s = STATE.styles[id];
+        return `<option value="${id}">${s.name || id}</option>`;
+      }).join("");
+      projSel.value = CURRENT_STYLE;
+      projSel.onchange = () => {
+        CURRENT_STYLE = projSel.value;
+        DIRTY_EDITOR = false;
+        renderAll(true);
+      };
+      document.getElementById("btn-new-style").onclick = async () => {
+        const name = prompt("请输入新视频项目名称（例如：民宿老板省心管房）：");
+        if (!name || !name.trim()) return;
+        const r = await fetch("/api/styles", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: name.trim() }),
+        });
+        const data = await r.json();
+        if (data.ok) {
+          STATE = data.state;
+          CURRENT_STYLE = data.id;
+          DIRTY_EDITOR = false;
+          renderAll(true);
+          toast(`已新建项目：${name.trim()}`);
+        } else {
+          toast(data.error || "新建失败");
+        }
+      };
+
+      const st = STATE.styles[CURRENT_STYLE] || {};
+
+      // BGM dropdown
+      const bgmSel = document.getElementById("in-bgm");
+      bgmSel.innerHTML = [
+        `<option value="none">无背景音乐（纯人声/纯静音）</option>`,
+        ...(STATE.bgms || []).map((b) => `<option value="${b.name}">${b.name} (${fmtSize(b.size)})</option>`),
+      ].join("");
+
+      // Brief project selector (optional, default none)
+      const bfStyle = document.getElementById("bf-style");
+      const prevBfStyle = bfStyle.value;
+      bfStyle.innerHTML = `<option value="">不关联（通用 / 新想法）</option>` + styleIds.map((id) => `<option value="${id}">${(STATE.styles[id].name || id).slice(0, 18)}</option>`).join("");
+      if (prevBfStyle && STATE.styles[prevBfStyle]) bfStyle.value = prevBfStyle;
+      else bfStyle.value = "";
+
+      if (updateInputs) syncAiControls(true);
+
+      if (updateInputs || !DIRTY_EDITOR) {
+        document.getElementById("in-name").value = st.name || CURRENT_STYLE;
+        document.getElementById("in-voice").value = st.voice ?? "";
+        document.getElementById("in-rate").value = st.rate || "+0%";
+        document.getElementById("in-bgm").value = st.bgm || (CURRENT_STYLE === "style4" ? "gymnopedie_no1.mp3" : "none");
+        document.getElementById("in-url").value = STATE.url || "";
+        document.getElementById("in-narration").value = st.narration || "";
+        if (updateInputs) {
+          document.getElementById("in-xhs").value = STATE.xiaohongshuCopy || "";
+          document.getElementById("in-prompts").value = STATE.flowPrompts || "";
+        }
+      }
+
+      // Clip slots in editor
+      const slotsEl = document.getElementById("clip-slots");
+      slotsEl.innerHTML = SLOT_META.map((m) => {
+        const info = (st.clips && st.clips[m.key]) || { exists: false };
+        return `
+          <div class="slot-box ${info.exists ? "has-file" : ""}">
+            <div class="slot-title">${m.title}</div>
+            <div class="slot-meta">${info.exists ? `✅ 已就绪 · ${fmtSize(info.size)}` : `⚪ 未上传（${m.desc}）`}</div>
+            <div class="slot-actions">
+              <label class="btn sm primary" style="margin:0;cursor:pointer;">
+                ⬆ 上传替换<input type="file" accept="video/mp4" data-upload-slot="${m.key}" hidden />
+              </label>
+              ${info.exists ? `<button class="btn sm" data-play-clip="${m.key}">▶ 预览</button>` : ""}
+              ${info.exists ? `<button class="btn sm danger" data-del-clip="${m.key}">删除</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      slotsEl.querySelectorAll("[data-upload-slot]").forEach((inp) => {
+        inp.onchange = async () => {
+          const file = inp.files[0];
+          if (!file) return;
+          toast(`正在上传 ${inp.dataset.uploadSlot}...`);
+          const r = await fetch(`/api/upload/${CURRENT_STYLE}/${inp.dataset.uploadSlot}`, { method: "POST", body: file });
+          const data = await r.json();
+          if (data.ok) { STATE = data.state; renderAll(false); toast(`已上传 ${inp.dataset.uploadSlot}！`); }
+          else toast("上传失败：" + (data.error || ""));
+        };
+      });
+      slotsEl.querySelectorAll("[data-play-clip]").forEach((btn) => {
+        btn.onclick = () => setPreview(`/media/clips/${CURRENT_STYLE}/${btn.dataset.playClip}?t=${Date.now()}`, `素材：${btn.dataset.playClip}`, "", true);
+      });
+      slotsEl.querySelectorAll("[data-del-clip]").forEach((btn) => {
+        btn.onclick = async () => {
+          if (!confirm(`确定删除 ${CURRENT_STYLE}/${btn.dataset.delClip} 吗？`)) return;
+          await deleteFile("clips", btn.dataset.delClip, CURRENT_STYLE);
+        };
+      });
+
+      // Render File Manager tab
+      renderFileManager();
+
+      // Render Briefs tab
+      renderBriefs();
+
+      // Job status
+      const job = STATE.job || {};
+      const badge = document.getElementById("job-badge");
+      const btnFast = document.getElementById("btn-render-fast");
+      const btnFull = document.getElementById("btn-render-full");
+      const btnCancel = document.getElementById("btn-cancel");
+      if (job.running) {
+        badge.textContent = `渲染中：${job.style} (${job.fast ? "极速合成" : "60fps 全流程"})`;
+        badge.classList.add("running");
+        btnFast.disabled = true;
+        btnFull.disabled = true;
+        btnCancel.style.display = "inline-flex";
+      } else {
+        badge.textContent = job.exitCode === 0 ? `上次完成：${job.style}` : "空闲就绪";
+        badge.classList.remove("running");
+        btnFast.disabled = !st.hasDemo;
+        btnFull.disabled = false;
+        btnCancel.style.display = "none";
+      }
+      const logBox = document.getElementById("log-box");
+      if (job.logs) {
+        logBox.textContent = job.logs;
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      if (updateInputs) {
+        if (st.output && st.output.exists) {
+          setPreview(`/media/output/${CURRENT_STYLE}_9x16.mp4?t=${Math.floor(st.output.mtime)}`, `${CURRENT_STYLE}_9x16.mp4`, fmtSize(st.output.size));
+        } else {
+          setPreview("", `${CURRENT_STYLE} 尚未生成成片`, "");
+        }
+      }
+
+      // Sidebar archive list
+      const archEl = document.getElementById("archive-list");
+      archEl.innerHTML = (STATE.archives || []).length
+        ? STATE.archives.map((a) => `
+            <div class="archive-item">
+              <span title="${a.name}">${a.name} (${fmtSize(a.size)})</span>
+              <div style="display:flex;gap:4px;flex-shrink:0;">
+                <button class="btn sm" data-play-arch="${a.name}">▶</button>
+                <a class="btn sm" href="/media/archive/${encodeURIComponent(a.name)}?download=1">⬇</a>
+                <button class="btn sm danger" data-del-arch="${a.name}">✕</button>
+              </div>
+            </div>
+          `).join("")
+        : `<div style="font-size:12px;color:var(--muted);">暂无归档视频</div>`;
+
+      archEl.querySelectorAll("[data-play-arch]").forEach((btn) => {
+        btn.onclick = () => setPreview(`/media/archive/${encodeURIComponent(btn.dataset.playArch)}`, `存档：${btn.dataset.playArch}`, "", true);
+      });
+      archEl.querySelectorAll("[data-del-arch]").forEach((btn) => {
+        btn.onclick = () => { if (confirm(`确定删除存档 ${btn.dataset.delArch} 吗？`)) deleteFile("archive", btn.dataset.delArch); };
+      });
+    }
+
+    function renderFileManager() {
+      const f = STATE.files || { clips: [], bgms: [], outputs: [], archives: [] };
+
+      // BGMs (preload="none" so opening page never downloads audio in background!)
+      const bgmsEl = document.getElementById("fm-bgms");
+      bgmsEl.innerHTML = f.bgms.length
+        ? f.bgms.map((b) => `
+            <div class="file-row">
+              <div class="file-info">
+                <div class="file-name">🎵 ${b.name}</div>
+                <div class="file-meta">${fmtSize(b.size)} · ${fmtTime(b.mtime)}</div>
+              </div>
+              <audio controls preload="none" src="/media/bgm/${encodeURIComponent(b.name)}"></audio>
+              <a class="btn sm" href="/media/bgm/${encodeURIComponent(b.name)}?download=1">⬇</a>
+              <button class="btn sm danger" onclick="confirmDelete('bgm','${b.name.replace(/'/g, "\\'")}')">删除</button>
+            </div>
+          `).join("")
+        : `<div style="font-size:12.5px;color:var(--muted);">暂无背景音乐，点击右上角上传。</div>`;
+
+      // Clips
+      const clipsEl = document.getElementById("fm-clips");
+      clipsEl.innerHTML = f.clips.length
+        ? f.clips.map((c) => `
+            <div class="file-row">
+              <div class="file-info">
+                <div class="file-name">🎞 [${c.styleId}] ${c.name}</div>
+                <div class="file-meta">${fmtSize(c.size)} · ${fmtTime(c.mtime)}</div>
+              </div>
+              <button class="btn sm" onclick="playPreview('/media/${c.relPath}?t='+Date.now(), '[${c.styleId}] ${c.name}', '${fmtSize(c.size)}')">▶ 预览</button>
+              <a class="btn sm" href="/media/${c.relPath}?download=1">⬇</a>
+              <button class="btn sm danger" onclick="confirmDelete('clips','${c.name}','${c.styleId}')">删除</button>
+            </div>
+          `).join("")
+        : `<div style="font-size:12.5px;color:var(--muted);">暂无已上传的 Flow 片段。</div>`;
+
+      // Outputs
+      const outEl = document.getElementById("fm-outputs");
+      outEl.innerHTML = f.outputs.length
+        ? f.outputs.map((o) => `
+            <div class="file-row">
+              <div class="file-info">
+                <div class="file-name">🎬 ${o.name}</div>
+                <div class="file-meta">${fmtSize(o.size)} · ${fmtTime(o.mtime)}</div>
+              </div>
+              <button class="btn sm" onclick="playPreview('/media/output/${encodeURIComponent(o.name)}?t='+Date.now(), '${o.name}', '${fmtSize(o.size)}')">▶ 预览</button>
+              <a class="btn sm ok" href="/media/output/${encodeURIComponent(o.name)}?download=1">⬇ 下载</a>
+              <button class="btn sm danger" onclick="confirmDelete('output','${o.name.replace(/'/g, "\\'")}')">删除</button>
+            </div>
+          `).join("")
+        : `<div style="font-size:12.5px;color:var(--muted);">暂无最新成片。</div>`;
+
+      // Archives
+      const archEl = document.getElementById("fm-archives");
+      archEl.innerHTML = f.archives.length
+        ? f.archives.map((a) => `
+            <div class="file-row">
+              <div class="file-info">
+                <div class="file-name">📦 ${a.name}</div>
+                <div class="file-meta">${fmtSize(a.size)} · ${fmtTime(a.mtime)}</div>
+              </div>
+              <button class="btn sm" onclick="playPreview('/media/archive/${encodeURIComponent(a.name)}', '${a.name}', '${fmtSize(a.size)}')">▶ 预览</button>
+              <a class="btn sm ok" href="/media/archive/${encodeURIComponent(a.name)}?download=1">⬇ 下载</a>
+              <button class="btn sm danger" onclick="confirmDelete('archive','${a.name.replace(/'/g, "\\'")}')">删除</button>
+            </div>
+          `).join("")
+        : `<div style="font-size:12.5px;color:var(--muted);">暂无历史存档。</div>`;
+    }
+
+    function escHtml(s) {
+      return String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    }
+
+    function renderBriefs() {
+      const list = STATE.briefs || [];
+      const el = document.getElementById("brief-list");
+      el.innerHTML = list.length
+        ? list.map((b) => {
+            const ar = b.aiResult;
+            const aiHtml = ar
+              ? `<details style="margin-top:8px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+                  <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text);">✨ 查看 AI 生成结果（${escHtml(ar.provider || "")}/${escHtml(ar.model || "")} · ${escHtml(ar.projectName || "")}）</summary>
+                  <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;">
+                    ${ar.narration ? `<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;"><strong style="color:var(--muted);">🎙 口播文案</strong><button class="btn sm" data-copy-field="${b.id}:narration">复制口播</button></div><div style="background:var(--card);padding:8px 10px;border-radius:6px;white-space:pre-wrap;line-height:1.55;">${escHtml(ar.narration)}</div></div>` : ""}
+                    ${ar.xiaohongshuCopy ? `<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;"><strong style="color:var(--muted);">📝 社媒发布文案</strong><button class="btn sm" data-copy-field="${b.id}:xiaohongshuCopy">复制文案</button></div><div style="background:var(--card);padding:8px 10px;border-radius:6px;white-space:pre-wrap;line-height:1.55;max-height:180px;overflow:auto;">${escHtml(ar.xiaohongshuCopy)}</div></div>` : ""}
+                    ${ar.flowPrompts ? `<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;"><strong style="color:var(--muted);">✨ Google Flow 提示词</strong><button class="btn sm" data-copy-field="${b.id}:flowPrompts">复制提示词</button></div><div style="background:var(--card);padding:8px 10px;border-radius:6px;white-space:pre-wrap;line-height:1.5;max-height:160px;overflow:auto;font-family:ui-monospace,monospace;font-size:11.5px;">${escHtml(ar.flowPrompts)}</div></div>` : ""}
+                  </div>
+                </details>`
+              : "";
+            return `
+            <div class="brief-card">
+              <div class="brief-head">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong style="font-size:14px;">${escHtml(b.title)}</strong>
+                  ${b.styleId ? `<span class="badge">${escHtml((STATE.styles[b.styleId]?.name || b.styleId).slice(0, 14))}</span>` : ""}
+                  <span class="badge ${b.status === "done" ? "done" : b.status === "doing" ? "running" : "todo"}">${STATUS_LABEL[b.status] || b.status}</span>
+                  <span style="font-size:11.5px;color:var(--muted);">${fmtTime(b.updatedAt)}</span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${b.styleId && STATE.styles[b.styleId] ? `<button class="btn primary sm" data-open-proj="${b.styleId}">🎬 去合成器</button>` : ""}
+                  <button class="btn ok sm" data-copy-brief="${b.id}">📋 复制给 Agent</button>
+                  <button class="btn sm" data-cycle-brief="${b.id}">切换状态</button>
+                  <button class="btn danger sm" data-del-brief="${b.id}">删除</button>
+                </div>
+              </div>
+              <div class="brief-summary">${escHtml(b.summary || "（暂无详细说明）")}</div>
+              ${aiHtml}
+            </div>
+          `;
+          }).join("")
+        : `<div style="font-size:12.5px;color:var(--muted);">暂无需求记录，请在上方新建。</div>`;
+
+      el.querySelectorAll("[data-open-proj]").forEach((btn) => {
+        btn.onclick = () => {
+          CURRENT_STYLE = btn.dataset.openProj;
+          DIRTY_EDITOR = false;
+          renderAll(true);
+          document.querySelector('.subtab[data-tab="editor"]')?.click();
+        };
+      });
+      el.querySelectorAll("[data-copy-field]").forEach((btn) => {
+        btn.onclick = async () => {
+          const [bid, field] = btn.dataset.copyField.split(":");
+          const b = list.find((x) => x.id === bid);
+          const text = b?.aiResult?.[field] || "";
+          if (text) {
+            await navigator.clipboard.writeText(text);
+            toast("✅ 已复制到剪贴板");
+          }
+        };
+      });
+
+      el.querySelectorAll("[data-copy-brief]").forEach((btn) => {
+        btn.onclick = async () => {
+          const b = list.find((x) => x.id === btn.dataset.copyBrief);
+          if (!b) return;
+          const projLine = b.styleId ? `- 关联项目：${b.styleId}（${STATE.styles[b.styleId]?.name || ""}）\n` : `- 关联项目：新建独立项目\n`;
+          const readmePath = STATE.projectRoot ? `${STATE.projectRoot}/AGENT_README.md` : "AGENT_README.md";
+          const promptText = `请先阅读 ${readmePath}，然后帮我处理以下创作需求：\n${projLine}- 需求ID：${b.id}\n- 主题：${b.title}\n- 需求说明：${b.summary}\n请帮我写好对应的口播文案、社媒发布文案和 AI 视频提示词，并直接更新到项目中。`;
+          await navigator.clipboard.writeText(promptText);
+          toast("已复制结构化指令，直接粘贴到 Agent 对话即可！");
+        };
+      });
+      el.querySelectorAll("[data-cycle-brief]").forEach((btn) => {
+        btn.onclick = async () => {
+          const b = list.find((x) => x.id === btn.dataset.cycleBrief);
+          if (!b) return;
+          const next = b.status === "todo" ? "doing" : b.status === "doing" ? "done" : "todo";
+          const r = await fetch(`/api/briefs/${b.id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: next }),
+          });
+          const data = await r.json();
+          if (data.ok) { STATE = data.state; renderAll(false); toast(`状态已更新为：${STATUS_LABEL[next]}`); }
+        };
+      });
+      el.querySelectorAll("[data-del-brief]").forEach((btn) => {
+        btn.onclick = async () => {
+          if (!confirm("确定删除这条需求记录吗？")) return;
+          const r = await fetch(`/api/briefs/${btn.dataset.delBrief}`, { method: "DELETE" });
+          const data = await r.json();
+          if (data.ok) { STATE = data.state; renderAll(false); toast("已删除需求记录"); }
+        };
+      });
+    }
+
+    async function deleteFile(category, name, styleId = "") {
+      const qs = new URLSearchParams({ category, name, styleId });
+      const r = await fetch(`/api/file?${qs.toString()}`, { method: "DELETE" });
+      const data = await r.json();
+      if (data.ok) { STATE = data.state; renderAll(false); toast(`已删除 ${name}`); }
+      else toast(data.error || "删除失败");
+    }
+    window.confirmDelete = (category, name, styleId = "") => {
+      if (confirm(`确定永久删除 ${name} 吗？`)) deleteFile(category, name, styleId);
+    };
+
+    let PENDING_VIDEO_URL = "";
+    function setPreview(url, title, meta, autoPlay = false) {
+      PENDING_VIDEO_URL = url || "";
+      document.getElementById("preview-title").textContent = title;
+      document.getElementById("preview-meta").textContent = meta;
+      const v = document.getElementById("preview-video");
+      const ph = document.getElementById("video-placeholder");
+      const phText = document.getElementById("video-ph-text");
+      const btnLoad = document.getElementById("btn-load-video");
+      const dl = document.getElementById("btn-download");
+      if (!url) {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+        v.style.display = "none";
+        ph.style.display = "block";
+        phText.textContent = title || "暂无可播放视频";
+        btnLoad.style.display = "none";
+        dl.style.visibility = "hidden";
+        return;
+      }
+      dl.href = url.includes("?") ? url + "&download=1" : url + "?download=1";
+      dl.style.visibility = "visible";
+      if (autoPlay) {
+        ph.style.display = "none";
+        v.style.display = "block";
+        v.src = url;
+        v.play().catch(() => {});
+      } else {
+        // Defer downloading 16MB+ MP4 until user clicks Play so all form/API actions stay instant!
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+        v.style.display = "none";
+        ph.style.display = "block";
+        phText.textContent = `${title}${meta ? " · " + meta : ""}`;
+        btnLoad.style.display = "inline-flex";
+      }
+    }
+    window.playPreview = (url, title, meta) => setPreview(url, title, meta, true);
+    document.getElementById("btn-load-video").onclick = () => {
+      if (PENDING_VIDEO_URL) {
+        setPreview(
+          PENDING_VIDEO_URL,
+          document.getElementById("preview-title").textContent,
+          document.getElementById("preview-meta").textContent,
+          true
+        );
+      }
+    };
+
+    ["in-name", "in-voice", "in-rate", "in-bgm", "in-url", "in-narration"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => { DIRTY_EDITOR = true; });
+    });
+
+    document.querySelectorAll(".subtab").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll(".subtab").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        ["editor", "files", "briefs", "copy", "prompts"].forEach((t) => {
+          document.getElementById("tab-" + t).style.display = b.dataset.tab === t ? "block" : "none";
+        });
+      };
+    });
+
+    async function saveStyleConfig() {
+      const payload = {
+        name: document.getElementById("in-name").value.trim(),
+        url: document.getElementById("in-url").value.trim(),
+        voice: document.getElementById("in-voice").value,
+        rate: document.getElementById("in-rate").value,
+        bgm: document.getElementById("in-bgm").value,
+        narration: document.getElementById("in-narration").value,
+      };
+      const r = await fetch(`/api/style/${CURRENT_STYLE}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await r.json();
+      if (data.ok) { DIRTY_EDITOR = false; STATE = data.state; renderAll(false); toast("已保存风格配置"); }
+    }
+    document.getElementById("btn-save-style").onclick = saveStyleConfig;
+
+    document.getElementById("btn-del-style").onclick = async () => {
+      if (!confirm(`确定删除整个风格「${CURRENT_STYLE}」及其素材和成片吗？（存档库里的文件不会被删）`)) return;
+      const r = await fetch(`/api/style/${CURRENT_STYLE}`, { method: "DELETE" });
+      const data = await r.json();
+      if (data.ok) {
+        STATE = data.state;
+        CURRENT_STYLE = Object.keys(STATE.styles)[0];
+        DIRTY_EDITOR = false;
+        renderAll(true);
+        toast("已删除风格");
+      } else {
+        toast(data.error || "删除失败");
+      }
+    };
+
+    async function handleBgmUpload(file) {
+      if (!file) return;
+      toast("正在上传背景音乐...");
+      const r = await fetch(`/api/upload/bgm?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
+      const data = await r.json();
+      if (data.ok) {
+        STATE = data.state;
+        renderAll(false);
+        document.getElementById("in-bgm").value = data.name;
+        DIRTY_EDITOR = true;
+        toast(`已上传 BGM：${data.name}`);
+      }
+    }
+    document.getElementById("up-bgm").onchange = (e) => handleBgmUpload(e.target.files[0]);
+    document.getElementById("up-bgm-fm").onchange = (e) => handleBgmUpload(e.target.files[0]);
+
+    const AI_STORE_KEY = "iot_video_studio_ai_v1";
+    const FALLBACK_MODELS = {
+      deepseek: ["deepseek-chat", "deepseek-flash", "deepseek-reasoner"],
+      google: ["gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
+      openai: ["gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna"],
+      claude: ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5", "claude-fable-5-2"],
+    };
+
+    function loadLocalAi() {
+      try {
+        return JSON.parse(localStorage.getItem(AI_STORE_KEY) || "{}") || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveLocalAi(patch) {
+      const cur = loadLocalAi();
+      const next = { ...cur, ...patch, keys: { ...(cur.keys || {}), ...(patch.keys || {}) }, models: { ...(cur.models || {}), ...(patch.models || {}) } };
+      try { localStorage.setItem(AI_STORE_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    }
+
+    function populateModelSelect(models, preferred) {
+      const sel = document.getElementById("ai-model");
+      const customInp = document.getElementById("ai-model-custom");
+      sel.innerHTML =
+        models.map((m) => `<option value="${m}">${m}</option>`).join("") +
+        `<option value="__custom__">自定义模型名...</option>`;
+      if (preferred && models.includes(preferred)) {
+        sel.value = preferred;
+        customInp.style.display = "none";
+      } else if (preferred && preferred !== "__custom__") {
+        sel.value = "__custom__";
+        customInp.value = preferred;
+        customInp.style.display = "inline-block";
+      } else {
+        sel.value = models[0] || "__custom__";
+        customInp.style.display = sel.value === "__custom__" ? "inline-block" : "none";
+      }
+    }
+
+    function syncAiControls(useSavedProvider = false) {
+      const provSel = document.getElementById("ai-provider");
+      const baseInp = document.getElementById("ai-baseurl");
+      const keyInp = document.getElementById("ai-key");
+      const ai = STATE?.ai || {};
+      const local = loadLocalAi();
+      const providers = ai.providers || {};
+      const provKeys = Object.keys(providers);
+      if (provKeys.length) {
+        const prev = provSel.value;
+        provSel.innerHTML = provKeys.map((k) => `<option value="${k}">${providers[k].label || k}</option>`).join("");
+        const savedProv = local.provider || ai.provider;
+        if (useSavedProvider && savedProv && providers[savedProv]) provSel.value = savedProv;
+        else if (prev && providers[prev]) provSel.value = prev;
+      }
+      const prov = provSel.value || "deepseek";
+      baseInp.style.display = prov === "custom" ? "inline-block" : "none";
+      baseInp.value = local.customBaseUrl || ai.customBaseUrl || "";
+
+      const models = providers[prov]?.models || FALLBACK_MODELS[prov] || [];
+      const savedModel = local.models?.[prov] || (useSavedProvider && ai.provider === prov ? ai.model : "");
+      populateModelSelect(models, savedModel || models[0] || "");
+
+      // Restore per-provider key strictly from user's own browser localStorage (never stored on server)
+      const localKey = local.keys?.[prov] || "";
+      keyInp.value = localKey;
+      keyInp.placeholder = `输入 ${providers[prov]?.label || prov} API Key（仅存本机浏览器）`;
+    }
+
+    document.getElementById("ai-provider").onchange = () => {
+      const prov = document.getElementById("ai-provider").value;
+      saveLocalAi({ provider: prov });
+      syncAiControls(false);
+    };
+
+    document.getElementById("ai-model").onchange = () => {
+      const prov = document.getElementById("ai-provider").value;
+      const val = document.getElementById("ai-model").value;
+      const customInp = document.getElementById("ai-model-custom");
+      if (val === "__custom__") {
+        customInp.style.display = "inline-block";
+        customInp.focus();
+      } else {
+        customInp.style.display = "none";
+        saveLocalAi({ models: { [prov]: val } });
+      }
+    };
+
+    document.getElementById("ai-model-custom").oninput = (e) => {
+      const prov = document.getElementById("ai-provider").value;
+      saveLocalAi({ models: { [prov]: e.target.value.trim() } });
+    };
+
+    document.getElementById("ai-key").oninput = (e) => {
+      const prov = document.getElementById("ai-provider").value;
+      saveLocalAi({ keys: { [prov]: e.target.value.trim() } });
+    };
+
+    document.getElementById("ai-baseurl").oninput = (e) => {
+      saveLocalAi({ customBaseUrl: e.target.value.trim() });
+    };
+
+    document.getElementById("btn-goto-editor").onclick = () => {
+      document.querySelector('.subtab[data-tab="editor"]')?.click();
+    };
+
+    document.getElementById("btn-online-ai").onclick = async () => {
+      const btn = document.getElementById("btn-online-ai");
+      const wrap = document.getElementById("ai-stream-wrap");
+      const statusEl = document.getElementById("ai-stream-status");
+      const outEl = document.getElementById("ai-stream-out");
+      const gotoBtn = document.getElementById("btn-goto-editor");
+
+      const title = document.getElementById("bf-title").value.trim();
+      const summary = document.getElementById("bf-summary").value.trim();
+      const provider = document.getElementById("ai-provider").value;
+      const modelSelVal = document.getElementById("ai-model").value;
+      const model = modelSelVal === "__custom__" ? document.getElementById("ai-model-custom").value.trim() : modelSelVal;
+      const apiKey = document.getElementById("ai-key").value.trim();
+      const baseUrl = document.getElementById("ai-baseurl").value.trim();
+      const styleId = document.getElementById("bf-style").value;
+      if (!title) return toast("请先填写需求标题");
+      if (!model) return toast("请选择或输入模型名");
+      if (!apiKey) return toast("请先输入 API Key（仅存本机浏览器）");
+
+      saveLocalAi({ provider, customBaseUrl: baseUrl, models: { [provider]: model }, keys: { [provider]: apiKey } });
+      btn.disabled = true;
+      btn.textContent = "⏳ 流式生成中...";
+      wrap.style.display = "block";
+      gotoBtn.style.display = "none";
+      statusEl.style.color = "var(--warm)";
+      statusEl.textContent = `⏳ 正在请求 ${provider} / ${model}...`;
+      outEl.textContent = "";
+
+      try {
+        const r = await fetch("/api/ai/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, summary, styleId, provider, model, apiKey, baseUrl }),
+        });
+        const ct = r.headers.get("content-type") || "";
+        if (!ct.includes("text/event-stream")) {
+          const errData = await r.json().catch(() => ({}));
+          throw new Error(errData.error || `HTTP ${r.status}`);
+        }
+
+        const reader = r.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buf = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          const parts = buf.split("\n\n");
+          buf = parts.pop() || "";
+          for (const part of parts) {
+            const line = part.trim();
+            if (!line.startsWith("data:")) continue;
+            const ev = JSON.parse(line.slice(5).trim());
+            if (ev.type === "status") {
+              statusEl.textContent = `⚡ ${ev.text}`;
+            } else if (ev.type === "chunk") {
+              outEl.textContent += ev.text;
+              outEl.scrollTop = outEl.scrollHeight;
+            } else if (ev.type === "done") {
+              document.getElementById("bf-title").value = "";
+              document.getElementById("bf-summary").value = "";
+              STATE = ev.state;
+              if (ev.projectId) CURRENT_STYLE = ev.projectId;
+              DIRTY_EDITOR = false;
+              renderAll(true);
+              statusEl.style.color = "var(--ok)";
+              statusEl.textContent = `✅ 生成完成！已自动写入项目「${ev.projectName || ev.projectId}」、社媒文案库与 Flow 提示词`;
+              gotoBtn.style.display = "inline-flex";
+              toast("✅ 在线 AI 生成完成！");
+            } else if (ev.type === "error") {
+              throw new Error(ev.error || "生成失败");
+            }
+          }
+        }
+      } catch (err) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = `❌ 生成失败：${err.message}`;
+        toast("生成失败：" + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ 在线 AI";
+      }
+    };
+
+    document.getElementById("btn-add-brief").onclick = async () => {
+      const btn = document.getElementById("btn-add-brief");
+      const title = document.getElementById("bf-title").value.trim();
+      const summary = document.getElementById("bf-summary").value.trim();
+      if (!title) return toast("请先填写需求标题");
+      btn.disabled = true;
+      btn.textContent = "保存中...";
+      try {
+        const r = await fetch("/api/briefs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title,
+            styleId: document.getElementById("bf-style").value,
+            status: document.getElementById("bf-status").value,
+            summary,
+          }),
+        });
+        const data = await r.json();
+        if (data.ok) {
+          document.getElementById("bf-title").value = "";
+          document.getElementById("bf-summary").value = "";
+          STATE = data.state;
+          renderAll(false);
+          toast("✅ 已保存创作需求单");
+        } else {
+          toast("保存失败：" + (data.error || "未知错误"));
+        }
+      } catch (err) {
+        toast("网络请求失败：" + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "➕ 保存需求单";
+      }
+    };
+
+    async function startRender(fast) {
+      await saveStyleConfig();
+      const r = await fetch(`/api/render/${CURRENT_STYLE}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fast }),
+      });
+      const data = await r.json();
+      if (data.ok) { STATE = data.state; renderAll(false); toast(fast ? "已启动极速重新合成（~10秒）" : "已启动全流程 60fps 渲染"); }
+      else toast(data.error || "启动失败");
+    }
+    document.getElementById("btn-render-fast").onclick = () => startRender(true);
+    document.getElementById("btn-render-full").onclick = () => startRender(false);
+    document.getElementById("btn-cancel").onclick = async () => {
+      await fetch("/api/render/cancel", { method: "POST" });
+      toast("已发送停止信号");
+    };
+
+    document.getElementById("btn-archive").onclick = async () => {
+      const r = await fetch(`/api/archive/${CURRENT_STYLE}`, { method: "POST" });
+      const data = await r.json();
+      if (data.ok) { STATE = data.state; renderAll(false); toast(`已存档：${data.name}`); }
+      else toast(data.error || "存档失败");
+    };
+    document.getElementById("btn-refresh-video").onclick = () => fetchState(true);
+
+    document.getElementById("btn-save-xhs").onclick = async () => {
+      await fetch("/api/docs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ xiaohongshuCopy: document.getElementById("in-xhs").value }) });
+      toast("已保存小红书文案");
+    };
+    document.getElementById("btn-copy-xhs").onclick = async () => {
+      await navigator.clipboard.writeText(document.getElementById("in-xhs").value);
+      toast("已复制小红书文案");
+    };
+    document.getElementById("btn-save-prompts").onclick = async () => {
+      await fetch("/api/docs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ flowPrompts: document.getElementById("in-prompts").value }) });
+      toast("已保存 Flow 提示词");
+    };
+    document.getElementById("btn-copy-prompts").onclick = async () => {
+      await navigator.clipboard.writeText(document.getElementById("in-prompts").value);
+      toast("已复制 Flow 提示词");
+    };
+
+    function updateJobUiOnly(job) {
+      const badge = document.getElementById("job-badge");
+      const btnFast = document.getElementById("btn-render-fast");
+      const btnFull = document.getElementById("btn-render-full");
+      const btnCancel = document.getElementById("btn-cancel");
+      const st = STATE?.styles?.[CURRENT_STYLE] || {};
+      if (job.running) {
+        badge.textContent = `渲染中：${job.style} (${job.fast ? "极速合成" : "60fps 全流程"})`;
+        badge.classList.add("running");
+        btnFast.disabled = true;
+        btnFull.disabled = true;
+        btnCancel.style.display = "inline-flex";
+      } else {
+        badge.textContent = job.exitCode === 0 ? `上次完成：${job.style}` : "空闲就绪";
+        badge.classList.remove("running");
+        btnFast.disabled = !st.hasDemo;
+        btnFull.disabled = false;
+        btnCancel.style.display = "none";
+      }
+      const logBox = document.getElementById("log-box");
+      if (job.logs) {
+        logBox.textContent = job.logs;
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+    }
+
+    fetchState(true);
+    let wasRunning = false;
+    setInterval(async () => {
+      // Only poll while a render job is actively running so idle UI & clicks are never interrupted!
+      if (!STATE?.job?.running && !wasRunning) return;
+      try {
+        const res = await fetch("/api/state");
+        STATE = await res.json();
+        const nowRunning = Boolean(STATE?.job?.running);
+        updateJobUiOnly(STATE.job || {});
+        if (wasRunning && !nowRunning) {
+          renderAll(true);
+          if (STATE?.job?.exitCode === 0) toast(`🎉 ${STATE.job.style} 渲染完成，已刷新预览！`);
+        }
+        wasRunning = nowRunning;
+      } catch {}
+    }, 2500);
+  </script>
+</body>
+</html>

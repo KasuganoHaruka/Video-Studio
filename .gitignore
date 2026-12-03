@@ -1,0 +1,22 @@
+# Dependencies & environment
+node_modules/
+engine/node_modules
+.env
+.env.local
+
+# Runtime user data, uploads, renders, and secrets (never commit to public git)
+data/ai_config.json
+data/scripts.json
+data/briefs.json
+data/xiaohongshu_copy.md
+data/flow_prompts.txt
+data/bgy_3d_ref.jpg
+data/clips/
+data/work/
+data/output/
+data/archive/
+data/bgm/
+
+# OS & editor files
+.DS_Store
+*.log

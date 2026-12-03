@@ -1,0 +1,21 @@
+{
+  "url": "http://localhost:3000/",
+  "styles": {
+    "demo_1": {
+      "name": "产品演示 · 60fps 口播成片",
+      "voice": "zh-CN-YunxiNeural",
+      "rate": "+4%",
+      "bgm": "none",
+      "narration": "欢迎使用 Video Studio！只需配置目标演示页面和口播文案，即可自动完成 60fps 交互录屏、中文自然配音、单行字幕切分与 9:16 竖屏成片导出。",
+      "actions": ["orbit", "scenes", "light-dimmer"]
+    },
+    "demo_asmr": {
+      "name": "极简治愈 · 无口播纯视觉",
+      "voice": "",
+      "rate": "+0%",
+      "bgm": "none",
+      "narration": "",
+      "actions": ["orbit", "scenes", "light-dimmer"]
+    }
+  }
+}
